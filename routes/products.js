@@ -4,7 +4,7 @@ const fs = require('fs');
 const multer = require('multer');
 const pool = require('../config/db');
 const { authenticate, requireAdmin } = require('../middleware/auth');
-const { sanitizeString, isPositiveNumber, isNonNegativeInt } = require('../utils/validators');
+const { sanitizeString, isPositiveNumber, isNonNegativeInt, isValidImageUrl } = require('../utils/validators');
 
 const router = express.Router();
 
@@ -145,6 +145,19 @@ router.post('/', authenticate, requireAdmin, optionalUpload, async (req, res) =>
     if (!imageUrl) {
       imageUrl = '/images/placeholder.svg';
     }
+    if (!isValidImageUrl(imageUrl)) {
+      return res.status(400).json({ error: 'Image URL must start with http://, https://, or /.' });
+    }
+
+    if (categoryId !== null) {
+      if (!Number.isInteger(categoryId) || categoryId <= 0) {
+        return res.status(400).json({ error: 'Invalid category ID.' });
+      }
+      const [catRows] = await pool.query('SELECT id FROM categories WHERE id = ?', [categoryId]);
+      if (catRows.length === 0) {
+        return res.status(400).json({ error: 'Selected category does not exist.' });
+      }
+    }
 
     if (name.length < 2) {
       return res.status(400).json({ error: 'Product name must be at least 2 characters.' });
@@ -209,6 +222,19 @@ router.put('/:id', authenticate, requireAdmin, optionalUpload, async (req, res) 
     }
     if (!imageUrl) {
       imageUrl = '/images/placeholder.svg';
+    }
+    if (!isValidImageUrl(imageUrl)) {
+      return res.status(400).json({ error: 'Image URL must start with http://, https://, or /.' });
+    }
+
+    if (categoryId !== null) {
+      if (!Number.isInteger(categoryId) || categoryId <= 0) {
+        return res.status(400).json({ error: 'Invalid category ID.' });
+      }
+      const [catRows] = await pool.query('SELECT id FROM categories WHERE id = ?', [categoryId]);
+      if (catRows.length === 0) {
+        return res.status(400).json({ error: 'Selected category does not exist.' });
+      }
     }
 
     if (name.length < 2) {

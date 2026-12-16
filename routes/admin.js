@@ -12,7 +12,7 @@ const ALLOWED_PAYMENT_STATUSES = ['Pending', 'Paid', 'Failed', 'Refunded'];
 router.get('/stats', async (req, res) => {
   try {
     const [[revRow]] = await pool.query(
-      "SELECT COALESCE(SUM(total_amount), 0) AS total_revenue, COUNT(*) AS total_orders FROM orders WHERE status != 'Cancelled'"
+      "SELECT COALESCE(SUM(CASE WHEN status != 'Cancelled' THEN total_amount ELSE 0 END), 0) AS total_revenue, COUNT(*) AS total_orders FROM orders"
     );
     const [[pendingRow]] = await pool.query(
       "SELECT COUNT(*) AS pending_orders FROM orders WHERE status = 'Pending'"
@@ -162,6 +162,10 @@ router.patch('/orders/:id/status', async (req, res) => {
     const currentStatus = orders[0].status;
 
     if (status) {
+      if (currentStatus === 'Cancelled' && status !== 'Cancelled') {
+        await conn.rollback();
+        return res.status(400).json({ error: 'Cannot reactivate a cancelled order.' });
+      }
       await conn.query('UPDATE orders SET status = ? WHERE id = ?', [status, id]);
 
       // Restore stock if order transitions to Cancelled

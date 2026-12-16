@@ -156,7 +156,10 @@ router.delete('/items/:itemId', authenticate, async (req, res) => {
     }
 
     const cartId = await getOrCreateCartId(req.user.id);
-    await pool.query('DELETE FROM cart_items WHERE id = ? AND cart_id = ?', [itemId, cartId]);
+    const [result] = await pool.query('DELETE FROM cart_items WHERE id = ? AND cart_id = ?', [itemId, cartId]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Cart item not found.' });
+    }
 
     const cart = await fetchCartPayload(req.user.id);
     res.json({ message: 'Item removed.', ...cart });

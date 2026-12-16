@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const pool = require('../config/db');
 const { authenticate } = require('../middleware/auth');
 const { sanitizeString } = require('../utils/validators');
@@ -9,7 +10,7 @@ const ALLOWED_PAYMENT_METHODS = ['Cash on Delivery', 'Card', 'Mobile Banking'];
 function generateOrderNumber() {
   const now = new Date();
   const ymd = now.toISOString().slice(0, 10).replace(/-/g, '');
-  const rand = Math.floor(1000 + Math.random() * 9000);
+  const rand = crypto.randomBytes(3).toString('hex').toUpperCase();
   return `UC-${ymd}-${rand}`;
 }
 
@@ -19,9 +20,14 @@ router.post('/', authenticate, async (req, res) => {
   const shippingPhone = sanitizeString(req.body.shipping_phone, 30);
   const shippingAddress = sanitizeString(req.body.shipping_address, 500);
   const notes = sanitizeString(req.body.notes, 255);
-  const paymentMethod = ALLOWED_PAYMENT_METHODS.includes(req.body.payment_method)
-    ? req.body.payment_method
-    : 'Cash on Delivery';
+  const rawMethod = req.body.payment_method;
+  const paymentMethod = rawMethod === undefined || rawMethod === ''
+    ? 'Cash on Delivery'
+    : rawMethod;
+
+  if (!ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) {
+    return res.status(400).json({ error: 'Invalid payment method. Choose Cash on Delivery, Card, or Mobile Banking.' });
+  }
 
   if (shippingName.length < 2) {
     return res.status(400).json({ error: 'Shipping full name is required.' });

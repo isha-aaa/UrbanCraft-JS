@@ -25,10 +25,16 @@ function isNonNegativeInt(val) {
   return Number.isInteger(n) && n >= 0;
 }
 
+function isValidImageUrl(url) {
+  if (!url) return true;
+  return /^(\/|https?:\/\/)/i.test(url);
+}
+
 module.exports = {
   isValidEmail,
   sanitizeString,
   toSlug,
   isPositiveNumber,
-  isNonNegativeInt
+  isNonNegativeInt,
+  isValidImageUrl
 };

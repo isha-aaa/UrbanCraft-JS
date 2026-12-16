@@ -44,6 +44,9 @@ app.get('*', (req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON request body.' });
+  }
   console.error('Unhandled error:', err);
   res.status(500).json({ error: 'Internal server error.' });
 });
