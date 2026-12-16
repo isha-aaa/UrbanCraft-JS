@@ -89,3 +89,94 @@ router.post('/items', authenticate, async (req, res) => {
       await pool.query('UPDATE cart_items SET quantity = ? WHERE id = ?', [desiredQty, existing[0].id]);
     } else {
       await pool.query(
+        'INSERT INTO cart_items (cart_id, product_id, quantity) VALUES (?, ?, ?)',
+        [cartId, productId, quantity]
+      );
+    }
+
+    const cart = await fetchCartPayload(req.user.id);
+    res.status(201).json({ message: 'Added to cart.', ...cart });
+  } catch (err) {
+    console.error('Add to cart error:', err);
+    res.status(500).json({ error: 'Failed to add item to cart.' });
+  }
+});
+
+// PUT /api/cart/items/:itemId
+router.put('/items/:itemId', authenticate, async (req, res) => {
+  try {
+    const itemId = Number(req.params.itemId);
+    const quantity = Number(req.body.quantity);
+
+    if (!Number.isInteger(itemId) || itemId <= 0) {
+      return res.status(400).json({ error: 'Invalid cart item ID.' });
+    }
+    if (!Number.isInteger(quantity)) {
+      return res.status(400).json({ error: 'Quantity must be an integer.' });
+    }
+
+    const cartId = await getOrCreateCartId(req.user.id);
+    const [rows] = await pool.query(
+      `SELECT ci.id, p.name, p.stock
+       FROM cart_items ci
+       INNER JOIN products p ON p.id = ci.product_id
+       WHERE ci.id = ? AND ci.cart_id = ?`,
+      [itemId, cartId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Cart item not found.' });
+    }
+
+    if (quantity <= 0) {
+      await pool.query('DELETE FROM cart_items WHERE id = ?', [itemId]);
+    } else {
+      if (quantity > rows[0].stock) {
+        return res.status(400).json({
+          error: `Only ${rows[0].stock} unit(s) of ${rows[0].name} available in stock.`
+        });
+      }
+      await pool.query('UPDATE cart_items SET quantity = ? WHERE id = ?', [quantity, itemId]);
+    }
+
+    const cart = await fetchCartPayload(req.user.id);
+    res.json({ message: 'Cart updated.', ...cart });
+  } catch (err) {
+    console.error('Update cart item error:', err);
+    res.status(500).json({ error: 'Failed to update cart item.' });
+  }
+});
+
+// DELETE /api/cart/items/:itemId
+router.delete('/items/:itemId', authenticate, async (req, res) => {
+  try {
+    const itemId = Number(req.params.itemId);
+    if (!Number.isInteger(itemId) || itemId <= 0) {
+      return res.status(400).json({ error: 'Invalid cart item ID.' });
+    }
+
+    const cartId = await getOrCreateCartId(req.user.id);
+    await pool.query('DELETE FROM cart_items WHERE id = ? AND cart_id = ?', [itemId, cartId]);
+
+    const cart = await fetchCartPayload(req.user.id);
+    res.json({ message: 'Item removed.', ...cart });
+  } catch (err) {
+    console.error('Remove cart item error:', err);
+    res.status(500).json({ error: 'Failed to remove cart item.' });
+  }
+});
+
+// DELETE /api/cart
+router.delete('/', authenticate, async (req, res) => {
+  try {
+    const cartId = await getOrCreateCartId(req.user.id);
+    await pool.query('DELETE FROM cart_items WHERE cart_id = ?', [cartId]);
+    const cart = await fetchCartPayload(req.user.id);
+    res.json({ message: 'Cart cleared.', ...cart });
+  } catch (err) {
+    console.error('Clear cart error:', err);
+    res.status(500).json({ error: 'Failed to clear cart.' });
+  }
+});
+
+module.exports = router;
