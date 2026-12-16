@@ -105,3 +105,112 @@ router.post('/', authenticate, async (req, res) => {
     await conn.query('DELETE FROM cart_items WHERE cart_id = ?', [cartId]);
 
     await conn.commit();
+
+    res.status(201).json({
+      message: 'Order placed successfully!',
+      order: {
+        id: orderId,
+        order_number: orderNumber,
+        total_amount: totalAmount,
+        status: 'Pending',
+        payment_method: paymentMethod,
+        payment_status: paymentStatus
+      }
+    });
+  } catch (err) {
+    await conn.rollback();
+    console.error('Place order error:', err);
+    res.status(500).json({ error: 'Failed to place order.' });
+  } finally {
+    conn.release();
+  }
+});
+
+// GET /api/orders/my - Current customer's orders
+router.get('/my', authenticate, async (req, res) => {
+  try {
+    const [orders] = await pool.query(
+      `SELECT o.id, o.order_number, o.total_amount, o.status,
+              o.shipping_name, o.shipping_phone, o.shipping_address, o.notes, o.created_at,
+              p.payment_method, p.payment_status
+       FROM orders o
+       LEFT JOIN payments p ON p.order_id = o.id
+       WHERE o.user_id = ?
+       ORDER BY o.created_at DESC`,
+      [req.user.id]
+    );
+
+    if (orders.length === 0) {
+      return res.json({ orders: [] });
+    }
+
+    const orderIds = orders.map((o) => o.id);
+    const [items] = await pool.query(
+      `SELECT oi.id, oi.order_id, oi.product_id, oi.product_name, oi.unit_price, oi.quantity, oi.subtotal,
+              pr.image_url
+       FROM order_items oi
+       LEFT JOIN products pr ON pr.id = oi.product_id
+       WHERE oi.order_id IN (?)`,
+      [orderIds]
+    );
+
+    const itemsByOrder = {};
+    for (const item of items) {
+      if (!itemsByOrder[item.order_id]) itemsByOrder[item.order_id] = [];
+      itemsByOrder[item.order_id].push(item);
+    }
+
+    const enriched = orders.map((o) => ({
+      ...o,
+      items: itemsByOrder[o.id] || []
+    }));
+
+    res.json({ orders: enriched });
+  } catch (err) {
+    console.error('Get my orders error:', err);
+    res.status(500).json({ error: 'Failed to load orders.' });
+  }
+});
+
+// GET /api/orders/:id
+router.get('/:id', authenticate, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid order ID.' });
+    }
+
+    const [orders] = await pool.query(
+      `SELECT o.*, p.payment_method, p.payment_status, u.email AS customer_email
+       FROM orders o
+       LEFT JOIN payments p ON p.order_id = o.id
+       INNER JOIN users u ON u.id = o.user_id
+       WHERE o.id = ?`,
+      [id]
+    );
+
+    if (orders.length === 0) {
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+
+    const order = orders[0];
+    if (order.user_id !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Not authorized to view this order.' });
+    }
+
+    const [items] = await pool.query(
+      `SELECT oi.*, pr.image_url
+       FROM order_items oi
+       LEFT JOIN products pr ON pr.id = oi.product_id
+       WHERE oi.order_id = ?`,
+      [id]
+    );
+
+    res.json({ order: { ...order, items } });
+  } catch (err) {
+    console.error('Get order error:', err);
+    res.status(500).json({ error: 'Failed to load order details.' });
+  }
+});
+
+module.exports = router;
