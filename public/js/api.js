@@ -110,3 +110,115 @@ const UrbanCart = (() => {
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
     } catch {
+      // Ignore network errors on logout
+    }
+    clearAuth();
+    showToast('Logged out successfully.', 'success');
+    setTimeout(() => {
+      window.location.href = '/index.html';
+    }, 400);
+  }
+
+  function renderNavbar(activePage = '') {
+    const host = document.getElementById('navbar-root');
+    if (!host) return;
+    const user = getUser();
+
+    host.innerHTML = `
+      <header class="navbar">
+        <div class="container nav-inner">
+          <a href="/index.html" class="brand">
+            <span class="brand-mark">UC</span>
+            <span>UrbanCart</span>
+          </a>
+          <button class="nav-toggle" id="nav-toggle-btn" aria-label="Toggle Menu">&#9776;</button>
+          <nav class="nav-links" id="nav-links">
+            <a href="/index.html" class="nav-link ${activePage === 'home' ? 'active' : ''}">Shop</a>
+            <a href="/cart.html" class="nav-link ${activePage === 'cart' ? 'active' : ''}">
+              Cart <span class="cart-badge" id="nav-cart-count">0</span>
+            </a>
+            ${user ? `<a href="/orders.html" class="nav-link ${activePage === 'orders' ? 'active' : ''}">My Orders</a>` : ''}
+            ${user && user.role === 'admin'
+              ? `<a href="/admin.html" class="nav-link ${activePage === 'admin' ? 'active' : ''}">Admin Dashboard</a>`
+              : ''}
+            ${user
+              ? `<span class="nav-link" style="color:var(--ink);font-weight:600;">Hi, ${escapeHtml(user.full_name.split(' ')[0])}</span>
+                 <button class="btn btn-secondary btn-sm" id="logout-btn">Logout</button>`
+              : `<a href="/auth.html" class="btn btn-primary btn-sm">Sign In / Register</a>`
+            }
+          </nav>
+        </div>
+      </header>
+    `;
+
+    const toggle = document.getElementById('nav-toggle-btn');
+    const links = document.getElementById('nav-links');
+    if (toggle && links) {
+      toggle.addEventListener('click', () => links.classList.toggle('open'));
+    }
+
+    const logoutBtn = document.getElementById('logout-btn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', logout);
+    }
+
+    updateCartBadge();
+  }
+
+  function renderFooter() {
+    const host = document.getElementById('footer-root');
+    if (!host) return;
+    host.innerHTML = `
+      <footer class="footer">
+        <div class="container footer-inner">
+          <div><strong>UrbanCart</strong> &copy; ${new Date().getFullYear()} &mdash; Modern Everyday Essentials</div>
+          <div style="display:flex;gap:16px;">
+            <a href="/index.html">Shop</a>
+            <a href="/cart.html">Cart</a>
+            <a href="/orders.html">Orders</a>
+            <a href="/admin.html">Admin</a>
+          </div>
+        </div>
+      </footer>
+    `;
+  }
+
+  async function addToCart(productId, quantity = 1) {
+    if (!getToken()) {
+      showToast('Please sign in to add items to your cart.', 'error');
+      setTimeout(() => {
+        window.location.href = `/auth.html?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+      }, 650);
+      return;
+    }
+    try {
+      const data = await apiFetch('/api/cart/items', {
+        method: 'POST',
+        body: JSON.stringify({ product_id: productId, quantity })
+      });
+      const badge = document.getElementById('nav-cart-count');
+      if (badge) badge.textContent = String(data.total_items || 0);
+      showToast('Product added to cart!', 'success');
+      return data;
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  return {
+    getToken,
+    getUser,
+    setAuth,
+    clearAuth,
+    apiFetch,
+    formatPrice,
+    formatDate,
+    escapeHtml,
+    statusBadge,
+    showToast,
+    updateCartBadge,
+    renderNavbar,
+    renderFooter,
+    addToCart
+  };
+})();
