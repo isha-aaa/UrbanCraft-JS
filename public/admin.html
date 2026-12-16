@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — UrbanCart</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <main class="container page-main">
+    <div id="admin-gate" style="display:none;">
+      <div class="auth-wrapper card">
+        <h2 style="margin-bottom:6px;">Admin Login</h2>
+        <p style="color:var(--ink-muted);font-size:0.9rem;margin-bottom:20px;">Sign in with an administrator account to access the UrbanCart dashboard.</p>
+        <form id="admin-login-form">
+          <div class="form-group">
+            <label for="admin-email">Admin Email</label>
+            <input class="input" type="email" id="admin-email" required placeholder="admin@urbancart.com" />
+          </div>
+          <div class="form-group">
+            <label for="admin-password">Password</label>
+            <input class="input" type="password" id="admin-password" required placeholder="Enter password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Sign In as Admin</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="admin-app" style="display:none;">
+      <div class="section-header">
+        <div>
+          <h1>Admin Dashboard</h1>
+          <p style="color:var(--ink-muted);font-size:0.9rem;">Manage products, stock, categories, orders, and customers.</p>
+        </div>
+        <button class="btn btn-primary" id="open-add-product-btn">+ Add Product</button>
+      </div>
+
+      <div class="admin-layout">
+        <aside class="admin-sidebar">
+          <button class="admin-nav-btn active" data-tab="overview">Overview</button>
+          <button class="admin-nav-btn" data-tab="products">Products &amp; Stock</button>
+          <button class="admin-nav-btn" data-tab="categories">Categories</button>
+          <button class="admin-nav-btn" data-tab="orders">Orders</button>
+          <button class="admin-nav-btn" data-tab="customers">Customers</button>
+        </aside>
+
+        <section id="admin-content">
+          <div class="card empty-state">Loading dashboard...</div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Product Modal -->
+  <div class="modal-backdrop" id="product-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="product-modal-title">Add Product</h2>
+        <button class="btn btn-secondary btn-sm" id="close-product-modal">&times;</button>
+      </div>
+      <form id="product-form">
+        <input type="hidden" id="prod-id" />
+        <div class="form-group">
+          <label for="prod-name">Product Name *</label>
+          <input class="input" id="prod-name" required minlength="2" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="prod-category">Category</label>
+            <select class="select" id="prod-category"></select>
+          </div>
+          <div class="form-group">
+            <label for="prod-price">Price ($) *</label>
+            <input class="input" type="number" id="prod-price" step="0.01" min="0.01" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="prod-stock">Stock Quantity *</label>
+            <input class="input" type="number" id="prod-stock" min="0" step="1" required />
+          </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:28px;">
+            <input type="checkbox" id="prod-featured" style="width:18px;height:18px;" />
+            <label for="prod-featured" style="margin:0;cursor:pointer;">Featured Product</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="prod-image-url">Image URL</label>
+          <input class="input" id="prod-image-url" placeholder="https://... or leave blank to upload" />
+        </div>
+        <div class="form-group">
+          <label for="prod-image-file">Or Upload Image File</label>
+          <input class="input" type="file" id="prod-image-file" accept="image/*" />
+        </div>
+        <div class="form-group">
+          <label for="prod-desc">Description *</label>
+          <textarea class="textarea" id="prod-desc" rows="3" required minlength="5"></textarea>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" id="cancel-product-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-product-btn">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Category Modal -->
+  <div class="modal-backdrop" id="category-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="category-modal-title">Add Category</h2>
+        <button class="btn btn-secondary btn-sm" id="close-category-modal">&times;</button>
+      </div>
+      <form id="category-form">
+        <input type="hidden" id="cat-id" />
+        <div class="form-group">
+          <label for="cat-name">Category Name *</label>
+          <input class="input" id="cat-name" required minlength="2" />
+        </div>
+        <div class="form-group">
+          <label for="cat-desc">Description</label>
+          <textarea class="textarea" id="cat-desc" rows="3"></textarea>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" id="cancel-category-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="footer-root"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
