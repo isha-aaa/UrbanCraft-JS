@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
+  <rect width="600" height="450" fill="#eef2f6"/>
+  <g fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="210" y="135" width="180" height="140" rx="14"/>
+    <circle cx="258" cy="182" r="14"/>
+    <path d="M210 245l48-44 38 34 32-26 62 56"/>
+  </g>
+  <text x="300" y="320" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" fill="#64748b" font-weight="600">UrbanCart Product</text>
+</svg>
