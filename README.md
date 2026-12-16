@@ -69,3 +69,73 @@ UrbanCart/
 ## Installation & Setup Instructions
 
 ### Prerequisites
+- [Node.js](https://nodejs.org/) (v18+ recommended)
+- [XAMPP](https://www.apachefriends.org/) (for MySQL & phpMyAdmin)
+- VS Code (or any code editor)
+
+### Step 1: Start MySQL in XAMPP
+1. Open the **XAMPP Control Panel**.
+2. Click **Start** next to **MySQL** (and optionally **Apache** if you want to inspect the database in phpMyAdmin at `http://localhost/phpmyadmin`).
+
+### Step 2: Configure Environment Variables
+Ensure `.env` exists in the project root (copy `.env.example` if needed) and verify your XAMPP MySQL credentials:
+
+```env
+PORT=3000
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=urbancart_db
+JWT_SECRET=urbancart_super_secret_jwt_key_change_in_production
+JWT_EXPIRES_IN=7d
+```
+
+*(Default XAMPP MySQL uses `root` with an empty password.)*
+
+### Step 3: Install Dependencies
+Open a terminal in the project folder and run:
+
+```bash
+npm install
+```
+
+### Step 4: Initialize the Database & Seed Sample Data
+Run the following commands to create `urbancart_db`, all 8 tables, demo accounts, 5 categories, and 12 sample products:
+
+```bash
+npm run db:init
+npm run db:seed
+```
+
+*(Alternatively, you can import `database/schema.sql` directly via phpMyAdmin and then run `npm run db:seed`.)*
+
+### Step 5: Start the Server
+```bash
+npm start
+```
+
+Open your browser and visit:
+- **Storefront:** [http://localhost:3000](http://localhost:3000)
+- **Admin Dashboard:** [http://localhost:3000/admin.html](http://localhost:3000/admin.html)
+
+---
+
+## Demo Credentials
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Admin** | `admin@urbancart.com` | `admin123` |
+| **Customer** | `customer@urbancart.com` | `customer123` |
+
+---
+
+## Database Tables
+1. `users` — Customers and admins with hashed passwords and role
+2. `categories` — Product categories with unique slugs
+3. `products` — Product catalog with category FK, price, stock, and image URL
+4. `carts` — One active shopping cart per user
+5. `cart_items` — Products and quantities inside a cart
+6. `orders` — Customer orders with shipping details and order status
+7. `order_items` — Line items per order with snapshotted price and subtotal
+8. `payments` — Payment method and payment status per order
