@@ -144,3 +144,149 @@ router.post('/', authenticate, requireAdmin, optionalUpload, async (req, res) =>
     }
     if (!imageUrl) {
       imageUrl = '/images/placeholder.svg';
+    }
+
+    if (name.length < 2) {
+      return res.status(400).json({ error: 'Product name must be at least 2 characters.' });
+    }
+    if (description.length < 5) {
+      return res.status(400).json({ error: 'Product description must be at least 5 characters.' });
+    }
+    if (!isPositiveNumber(price)) {
+      return res.status(400).json({ error: 'Price must be a positive number.' });
+    }
+    if (!isNonNegativeInt(stock)) {
+      return res.status(400).json({ error: 'Stock must be a non-negative integer.' });
+    }
+
+    const [result] = await pool.query(
+      `INSERT INTO products (category_id, name, description, price, stock, image_url, featured)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [categoryId, name, description, price.toFixed(2), stock, imageUrl, featured]
+    );
+
+    const [created] = await pool.query(
+      `SELECT p.*, c.name AS category_name FROM products p
+       LEFT JOIN categories c ON c.id = p.category_id WHERE p.id = ?`,
+      [result.insertId]
+    );
+
+    res.status(201).json({ message: 'Product created.', product: created[0] });
+  } catch (err) {
+    console.error('Create product error:', err);
+    res.status(500).json({ error: 'Failed to create product.' });
+  }
+});
+
+// PUT /api/products/:id (Admin)
+router.put('/:id', authenticate, requireAdmin, optionalUpload, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid product ID.' });
+    }
+
+    const [existingRows] = await pool.query('SELECT * FROM products WHERE id = ?', [id]);
+    if (existingRows.length === 0) {
+      return res.status(404).json({ error: 'Product not found.' });
+    }
+    const existing = existingRows[0];
+
+    const name = sanitizeString(req.body.name ?? existing.name, 160);
+    const description = sanitizeString(req.body.description ?? existing.description, 2000);
+    const price = Number(req.body.price ?? existing.price);
+    const stock = Number(req.body.stock ?? existing.stock);
+    const categoryId = req.body.category_id !== undefined
+      ? (req.body.category_id ? Number(req.body.category_id) : null)
+      : existing.category_id;
+    const featured = req.body.featured !== undefined
+      ? (req.body.featured === true || req.body.featured === 'true' || req.body.featured === '1' || req.body.featured === 1 ? 1 : 0)
+      : existing.featured;
+
+    let imageUrl = req.body.image_url !== undefined ? sanitizeString(req.body.image_url, 500) : existing.image_url;
+    if (req.file) {
+      imageUrl = `/uploads/${req.file.filename}`;
+    }
+    if (!imageUrl) {
+      imageUrl = '/images/placeholder.svg';
+    }
+
+    if (name.length < 2) {
+      return res.status(400).json({ error: 'Product name must be at least 2 characters.' });
+    }
+    if (description.length < 5) {
+      return res.status(400).json({ error: 'Product description must be at least 5 characters.' });
+    }
+    if (!isPositiveNumber(price)) {
+      return res.status(400).json({ error: 'Price must be a positive number.' });
+    }
+    if (!isNonNegativeInt(stock)) {
+      return res.status(400).json({ error: 'Stock must be a non-negative integer.' });
+    }
+
+    await pool.query(
+      `UPDATE products
+       SET category_id = ?, name = ?, description = ?, price = ?, stock = ?, image_url = ?, featured = ?
+       WHERE id = ?`,
+      [categoryId, name, description, price.toFixed(2), stock, imageUrl, featured, id]
+    );
+
+    const [updated] = await pool.query(
+      `SELECT p.*, c.name AS category_name FROM products p
+       LEFT JOIN categories c ON c.id = p.category_id WHERE p.id = ?`,
+      [id]
+    );
+
+    res.json({ message: 'Product updated.', product: updated[0] });
+  } catch (err) {
+    console.error('Update product error:', err);
+    res.status(500).json({ error: 'Failed to update product.' });
+  }
+});
+
+// PATCH /api/products/:id/stock (Admin)
+router.patch('/:id/stock', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const stock = Number(req.body.stock);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid product ID.' });
+    }
+    if (!isNonNegativeInt(stock)) {
+      return res.status(400).json({ error: 'Stock must be a non-negative integer.' });
+    }
+
+    const [result] = await pool.query('UPDATE products SET stock = ? WHERE id = ?', [stock, id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Product not found.' });
+    }
+
+    res.json({ message: 'Stock updated.', id, stock });
+  } catch (err) {
+    console.error('Stock update error:', err);
+    res.status(500).json({ error: 'Failed to update stock.' });
+  }
+});
+
+// DELETE /api/products/:id (Admin)
+router.delete('/:id', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid product ID.' });
+    }
+
+    const [result] = await pool.query('DELETE FROM products WHERE id = ?', [id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Product not found.' });
+    }
+
+    res.json({ message: 'Product deleted.' });
+  } catch (err) {
+    console.error('Delete product error:', err);
+    res.status(500).json({ error: 'Failed to delete product.' });
+  }
+});
+
+module.exports = router;
