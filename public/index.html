@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UrbanCart — Modern E-Commerce Store</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="hero-pill">New Season Collection</span>
+        <h1>Everyday Essentials, Crafted for Urban Living.</h1>
+        <p>Discover curated electronics, minimalist fashion, footwear, and workspace upgrades — delivered straight to your doorstep.</p>
+        <div class="hero-actions">
+          <a href="#catalog" class="btn btn-primary">Explore Catalog</a>
+          <a href="/auth.html" class="btn btn-secondary" id="hero-auth-btn">Create Account</a>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat-card">
+          <strong id="stat-products">12+</strong>
+          <span>Curated Products</span>
+        </div>
+        <div class="hero-stat-card">
+          <strong id="stat-categories">5</strong>
+          <span>Shop Categories</span>
+        </div>
+        <div class="hero-stat-card">
+          <strong>Fast</strong>
+          <span>Order Processing</span>
+        </div>
+        <div class="hero-stat-card">
+          <strong>100%</strong>
+          <span>Quality Checked</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container page-main" id="catalog">
+    <div class="toolbar">
+      <form class="search-box" id="search-form">
+        <input type="text" id="search-input" class="input" placeholder="Search products by name or keyword..." />
+        <button type="submit" class="btn btn-primary">Search</button>
+      </form>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <select id="sort-select" class="select" style="width:auto;min-width:170px;">
+          <option value="newest">Sort: Newest</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+          <option value="name_asc">Name: A to Z</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="category-pills" id="category-pills">
+      <button class="pill active" data-category="all">All Products</button>
+    </div>
+
+    <div class="section-header">
+      <h2 id="catalog-heading">All Products</h2>
+      <span id="product-count" style="color:var(--ink-muted);font-size:0.9rem;"></span>
+    </div>
+
+    <div class="product-grid" id="product-grid">
+      <div class="empty-state" style="grid-column:1/-1;">Loading products...</div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/home.js"></script>
+</body>
+</html>
