@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopping Cart — UrbanCart</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <main class="container page-main">
+    <div class="section-header">
+      <h1>Shopping Cart</h1>
+      <button class="btn btn-secondary btn-sm" id="clear-cart-btn" style="display:none;">Clear Cart</button>
+    </div>
+    <div id="cart-root">
+      <div class="empty-state">Loading your cart...</div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/cart.js"></script>
+</body>
+</html>
