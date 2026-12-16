@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In / Register — UrbanCart</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <main class="container page-main">
+    <div class="auth-wrapper card">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tab-login">Sign In</button>
+        <button type="button" class="tab-btn" id="tab-register">Create Account</button>
+      </div>
+
+      <form id="login-form">
+        <h2 style="margin-bottom:6px;">Welcome back</h2>
+        <p style="color:var(--ink-muted);font-size:0.9rem;margin-bottom:20px;">Sign in as a customer or admin to continue.</p>
+
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input class="input" type="email" id="login-email" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input class="input" type="password" id="login-password" required placeholder="Enter your password" />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+
+        <div style="margin-top:18px;padding:12px;background:var(--surface-alt);border-radius:var(--radius-sm);font-size:0.82rem;color:var(--ink-muted);">
+          <strong>Demo Accounts:</strong><br />
+          Customer: <code>customer@urbancart.com</code> / <code>customer123</code><br />
+          Admin: <code>admin@urbancart.com</code> / <code>admin123</code>
+        </div>
+      </form>
+
+      <form id="register-form" style="display:none;">
+        <h2 style="margin-bottom:6px;">Create your account</h2>
+        <p style="color:var(--ink-muted);font-size:0.9rem;margin-bottom:20px;">Join UrbanCart for faster checkout and order tracking.</p>
+
+        <div class="form-group">
+          <label for="reg-name">Full Name *</label>
+          <input class="input" type="text" id="reg-name" required minlength="2" placeholder="Alex Morgan" />
+        </div>
+        <div class="form-group">
+          <label for="reg-email">Email Address *</label>
+          <input class="input" type="email" id="reg-email" required placeholder="alex@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Password * (min 6 characters)</label>
+          <input class="input" type="password" id="reg-password" required minlength="6" placeholder="Create a password" />
+        </div>
+        <div class="form-group">
+          <label for="reg-phone">Phone Number</label>
+          <input class="input" type="text" id="reg-phone" placeholder="+1-555-0199" />
+        </div>
+        <div class="form-group">
+          <label for="reg-address">Delivery Address</label>
+          <textarea class="textarea" id="reg-address" rows="2" placeholder="Street, city, postal code"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>
