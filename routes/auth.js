@@ -70,3 +70,75 @@ router.post('/login', async (req, res) => {
     if (!isValidEmail(email) || !password) {
       return res.status(400).json({ error: 'Email and password are required.' });
     }
+
+    const [rows] = await pool.query(
+      'SELECT id, full_name, email, password_hash, phone, address, role FROM users WHERE email = ?',
+      [email]
+    );
+
+    if (rows.length === 0) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    const userRecord = rows[0];
+    const match = await bcrypt.compare(password, userRecord.password_hash);
+    if (!match) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    const user = {
+      id: userRecord.id,
+      full_name: userRecord.full_name,
+      email: userRecord.email,
+      phone: userRecord.phone,
+      address: userRecord.address,
+      role: userRecord.role
+    };
+
+    const token = signToken(user);
+    res.json({ message: 'Login successful.', token, user });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Failed to log in.' });
+  }
+});
+
+// POST /api/auth/logout
+router.post('/logout', (req, res) => {
+  res.json({ message: 'Logged out successfully.' });
+});
+
+// GET /api/auth/me
+router.get('/me', authenticate, (req, res) => {
+  res.json({ user: req.user });
+});
+
+// PUT /api/auth/profile
+router.put('/profile', authenticate, async (req, res) => {
+  try {
+    const fullName = sanitizeString(req.body.full_name, 120);
+    const phone = sanitizeString(req.body.phone, 30);
+    const address = sanitizeString(req.body.address, 500);
+
+    if (fullName.length < 2) {
+      return res.status(400).json({ error: 'Full name must be at least 2 characters.' });
+    }
+
+    await pool.query(
+      'UPDATE users SET full_name = ?, phone = ?, address = ? WHERE id = ?',
+      [fullName, phone, address, req.user.id]
+    );
+
+    const [rows] = await pool.query(
+      'SELECT id, full_name, email, phone, address, role, created_at FROM users WHERE id = ?',
+      [req.user.id]
+    );
+
+    res.json({ message: 'Profile updated.', user: rows[0] });
+  } catch (err) {
+    console.error('Profile update error:', err);
+    res.status(500).json({ error: 'Failed to update profile.' });
+  }
+});
+
+module.exports = router;
